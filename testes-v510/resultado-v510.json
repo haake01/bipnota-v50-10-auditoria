@@ -73,10 +73,10 @@
     },
     {
       "id": "A08",
-      "categoria": "PASS_SINTETICO",
-      "nome": "P0 codigo: shareConcluir so apos persistir+reler; exclusao falha nao finge",
+      "categoria": "PASS_AUTOMATIZADO",
+      "nome": "P0 comportamental G/H/I navegador + ordem persistir->concluir no codigo",
       "status": "PASS",
-      "ev": "persistir+reler+idempotencia"
+      "ev": "G/H/I=PASS/PASS/PASS"
     },
     {
       "id": "A09",
@@ -95,9 +95,9 @@
     {
       "id": "T30-NEG",
       "categoria": "PASS_AUTOMATIZADO",
-      "nome": "Negativos reais copias isoladas FAIL como esperado (5)",
+      "nome": "T30-NEG reexecuta validador em copias mutadas isoladas (5 FAIL esperados)",
       "status": "PASS",
-      "ev": "versionCode errado copia gradle=FAIL-detectado; asset alterado copia=FAIL-detectado; README APK anterior=FAIL-detectado; fallback desprotegido copia=FAIL-detectado; sem persistir-verificada copia=FAIL-detectado"
+      "ev": "versionCode59=FAIL-detectado[android/projeto/app/build.gradle ativa v50.9/59: versionCode]; assetAlterado=FAIL-detectado[asset app.js; manifesto hash android/projeto/app/src/main/as]; readmeApkAnterior=FAIL-detectado[README.md ativa v50.9/59: APK: BipNota-v50.9-SC-debug.apk | ]; fallbackDesprotegido=FAIL-detectado[sw60/fallback protegido; APK asset sw.js]; semPersistirVerificada=FAIL-detectado[P0 persistir+reler+rollback; APK asset app.js]"
     }
   ],
   "ufs": "27/27"

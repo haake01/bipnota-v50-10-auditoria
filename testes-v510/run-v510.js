@@ -39,62 +39,73 @@ function chaveUF(cod){let b=cod+'2612'+'12345678000195'+'65'+'001'+'000000123'+'
  const notasBeta=['42','35','41'].map((cod,i)=>api.normalizarCompra({id:'beta'+i,loja:'Aguardando',data:'2026-12-24',total:0,itens:[],pendente:true,fonteDados:'qr',chaveNfce:chaveUF(cod)}));
  const av=api.avaliarNotasBeta(notasBeta);
  t('A07','PASS_SINTETICO','Autodiagnostico puro 3 notas SC/SP/PR sem FAIL',av.notas.length===3&&!av.itens.some(i=>i.status==='FAIL'),av.itens.map(i=>i.status).join(','));
- t('A08','PASS_SINTETICO','P0 codigo: shareConcluir so apos persistir+reler; exclusao falha nao finge',
-  app.includes('persistirCompraVerificada(compra)')&&app.includes('restaurarCompraSnapshot(snap)')&&app.includes("exclusao:false")&&app.includes('compraId=compra.id'),'persistir+reler+idempotencia');
+ const fech=JSON.parse(fs.readFileSync(path.join(__dirname,'resultado-fechamento.json'),'utf8'));
+ const idsFech=fech.testes.map(x=>x.id);
+ const segProc=app.slice(app.indexOf('async function processarCompartilhado'));
+ t('A08','PASS_AUTOMATIZADO','P0 comportamental G/H/I navegador + ordem persistir->concluir no codigo',
+  ['G','H','I'].every(i=>idsFech.includes(i)&&fech.testes.find(x=>x.id===i).status==='PASS')
+  &&app.includes('if(!persistirCompraVerificada(compra))')&&app.includes('restaurarSnapshotPersistido(snap)')
+  &&segProc.indexOf('aplicarRetornoFazenda')<segProc.indexOf('shareConcluir(rec,r.compra)'),
+  'G/H/I='+['G','H','I'].map(i=>fech.testes.find(x=>x.id===i).status).join('/'));
  const nav=JSON.parse(fs.readFileSync(path.join(__dirname,'resultado-navegador.json'),'utf8'));
  const idsNav=nav.testes.map(x=>x.id);
- t('A09','PASS_AUTOMATIZADO','JSON navegador individual C08-C15+D/E/F incluido',nav.versao==='v50.10-SC'&&['C08','C09','C10','C11','C12','C13','C14','C15','D','E','F'].every(i=>idsNav.includes(i))&&nav.resumo.fail===0,idsNav.join(','));
- // T30 + negativos deliberados
- const erros=[];const exige=(c,m)=>{if(!c)erros.push(m)};
- exige(api.APP_VERSAO==='v50.10-SC','APP_VERSAO');
- const correntes=['LEIA_PRIMEIRO.md','README.md','MANUAL-INSTALACAO.txt','MANUAL-USUARIO.txt','MATRIZ-FUNCIONALIDADES.txt','MATRIZ-PASS-FAIL-BLOCKED.txt','INSTRUCOES-TESTE.txt','RESULTADOS-TESTES.txt','RELATORIO-V50-10-SC.txt','CHANGELOG-V50-10.txt','pwa/app/README.md','pwa/app/app.js','pwa/app/sw.js','pwa/app/manifest.webmanifest','pwa/app/build-config.js','pwa/app/index.html','android/projeto/app/build.gradle','android/projeto/app/src/main/java/com/bipnota/atlas/MainActivity.java','build-manual.sh'];
- for(const rel of correntes){const c=ler(rel);if(c===null)continue;for(const ln of c.split('\n'))if(/v50\.9|V50_9|BipNota-v50\.9|versionCode[: ]+59\b|--version-code 59/.test(ln)&&!/HISTORICO/.test(ln))exige(false,rel+' ativa v50.9/59: '+ln.trim().slice(0,70))}
- for(const rel of ['LEIA_PRIMEIRO.md','README.md','RELATORIO-V50-10-SC.txt']){const c=ler(rel)||'';exige(c.includes('v50.10-SC')&&/versionCode[: ]+60/.test(c)&&c.includes('com.bipnota.atlas'),rel+' bloco 60')}
- exige(/versionCode 60/.test(ler('android/projeto/app/build.gradle')||''),'gradle60');
- exige(sw.includes("bipnota-v50.10-SC")&&sw.includes('cachePodeApagarNoActivate'),'sw60/fallback');
- exige(app.includes("dados.origem='ocr-print-sefaz'")&&app.includes("dados.origem='ocr-print-compartilhado'"),'origem OCR print');
- const lista=(d,pre='')=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?lista(path.join(d,e.name),pre+e.name+'/'):[pre+e.name]);
- const arq=lista(pwa).sort(),assets=path.join(raiz,'android/projeto/app/src/main/assets/bipnota');
- exige(JSON.stringify(arq)===JSON.stringify(lista(assets).sort()),'lista assets');
- for(const rel of arq)exige(hash(fs.readFileSync(path.join(pwa,rel)))===hash(fs.readFileSync(path.join(assets,rel))),'asset '+rel);
- const apk=path.join(raiz,'BipNota-v50.10-SC-debug.apk');exige(fs.existsSync(apk),'APK60 ausente');exige(!fs.existsSync(path.join(raiz,'BipNota-v50.9-SC-debug.apk')),'APK anterior');
- let badging='',sig='';
- if(fs.existsSync(apk)){const BT=path.join(process.env.HOME,'workspace/toolchains/android-sdk/build-tools/34.0.0');
-  try{badging=execFileSync(path.join(BT,'aapt2'),['dump','badging',apk],{encoding:'utf8'})}catch(e){badging=String(e.stdout||'')}
-  try{sig=execFileSync(path.join(BT,'apksigner'),['verify','--verbose',apk],{encoding:'utf8',env:{...process.env,JAVA_HOME:path.join(process.env.HOME,'workspace/toolchains/jdk17'),PATH:path.join(process.env.HOME,'workspace/toolchains/jdk17/bin')+':'+process.env.PATH}})}catch(e){sig=String(e.stdout||e.message)}
-  exige(/versionCode='60'/.test(badging)&&/versionName='v50\.10-SC'/.test(badging)&&/name='com\.bipnota\.atlas'/.test(badging),'aapt badging: '+badging.split('\n')[0]);
-  exige(/Verifies/.test(sig)&&/v2 scheme.*true/.test(sig)&&/v3 scheme.*true/.test(sig),'apksigner v2/v3');
-  const buf=fs.readFileSync(apk),ent={};for(let i=0;i+30<=buf.length;){if(buf.readUInt32LE(i)!==0x04034b50)break;const met=buf.readUInt16LE(i+8),tc=buf.readUInt32LE(i+18),tn=buf.readUInt16LE(i+26),te=buf.readUInt16LE(i+28);const nome=buf.slice(i+30,i+30+tn).toString();const ini=i+30+tn+te,d=buf.slice(ini,ini+tc);try{ent[nome]=met===8?zlib.inflateRawSync(d):d}catch(e){}i=ini+tc}
-  for(const rel of arq){const e=ent['assets/bipnota/'+rel];exige(!!e&&hash(e)===hash(fs.readFileSync(path.join(pwa,rel))),'APK asset '+rel)}}
- const man=ler('MANIFEST_SHA256.txt')||'';exige(man.includes('BipNota-v50.10-SC-debug.apk')&&!/BipNota-v50\.9/.test(man),'manifesto');
- exige(AUS.length===0,'ausentes '+AUS.join(','));
- t('T30','PASS_AUTOMATIZADO','T30 v50.10/60 APK aapt/apksigner assets manifesto anti-anterior',erros.length===0,erros.length?erros.join('; '):badging.split('\n')[0]);
- // T30-NEG REAL: copias isoladas mutadas devem FAIL no validador
- const os=require('os');const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bipnota-t30neg-'));
- const validaVersao=(txt)=>/v50\.10-SC/.test(txt)&&/versionCode[: ]+60/.test(txt)&&!/v50\.9-SC(?!.*HISTORICO)/.test(txt.split('\n').find(l=>/v50\.9/.test(l)&&!/HISTORICO/.test(l))||'');
+ t('A09','PASS_AUTOMATIZADO','JSON navegador individual C08-C15+D/E/F incluido',nav.versao==='v50.10-SC'&&['C08','C09','C10','C11','C12','C13','C14','C15','D','E','F','C16'].every(i=>idsNav.includes(i))&&nav.resumo.fail===0,idsNav.join(','));
+ // T30: validador reutilizavel; T30-NEG reexecuta o MESMO validador
+ // sobre copias isoladas mutadas (artefato original intocado).
+ function validarArtefato(dir){
+  const erros=[];const exige=(c,m)=>{if(!c)erros.push(m)};
+  const lerD=r=>{try{return fs.readFileSync(path.join(dir,r),'utf8')}catch(e){erros.push('ausente '+r);return null}};
+  const appD=lerD('pwa/app/app.js')||'',swD=lerD('pwa/app/sw.js')||'';
+  exige(appD.includes("APP_VERSAO = 'v50.10-SC'")||appD.includes('APP_VERSAO="v50.10-SC"')||/APP_VERSAO\s*=\s*'v50\.10-SC'/.test(appD),'APP_VERSAO');
+  const correntes=['LEIA_PRIMEIRO.md','README.md','MANUAL-INSTALACAO.txt','MANUAL-USUARIO.txt','MATRIZ-FUNCIONALIDADES.txt','MATRIZ-PASS-FAIL-BLOCKED.txt','INSTRUCOES-TESTE.txt','RESULTADOS-TESTES.txt','RELATORIO-V50-10-SC.txt','CHANGELOG-V50-10.txt','pwa/app/README.md','pwa/app/app.js','pwa/app/sw.js','pwa/app/manifest.webmanifest','pwa/app/build-config.js','pwa/app/index.html','android/projeto/app/build.gradle','android/projeto/app/src/main/java/com/bipnota/atlas/MainActivity.java','build-manual.sh'];
+  for(const rel of correntes){const c=lerD(rel);if(c===null)continue;for(const ln of c.split('\n'))if(/v50\.9|V50_9|BipNota-v50\.9|versionCode[: ]+59\b|--version-code 59/.test(ln)&&!/HISTORICO/.test(ln))exige(false,rel+' ativa v50.9/59: '+ln.trim().slice(0,70))}
+  for(const rel of ['LEIA_PRIMEIRO.md','README.md','RELATORIO-V50-10-SC.txt']){const c=lerD(rel)||'';exige(c.includes('v50.10-SC')&&/versionCode[: ]+60/.test(c)&&c.includes('com.bipnota.atlas'),rel+' bloco 60')}
+  exige(/versionCode 60/.test(lerD('android/projeto/app/build.gradle')||''),'gradle60');
+  exige(swD.includes("bipnota-v50.10-SC")&&swD.includes('cachePodeApagarNoActivate')&&swD.includes("CACHES_DOCUMENTOS_USUARIO = ['bipnota-share-fallback']"),'sw60/fallback protegido');
+  exige(appD.includes("dados.origem='ocr-print-sefaz'")&&appD.includes("dados.origem='ocr-print-compartilhado'"),'origem OCR print');
+  exige(appD.includes('if(!persistirCompraVerificada(compra))')&&appD.includes('restaurarSnapshotPersistido(snap)'),'P0 persistir+reler+rollback');
+  const lista=(d,pre='')=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?lista(path.join(d,e.name),pre+e.name+'/'):[pre+e.name]);
+  const pwaD=path.join(dir,'pwa/app'),assets=path.join(dir,'android/projeto/app/src/main/assets/bipnota');
+  const arq=lista(pwaD).sort();
+  exige(JSON.stringify(arq)===JSON.stringify(lista(assets).sort()),'lista assets');
+  for(const rel of arq)exige(hash(fs.readFileSync(path.join(pwaD,rel)))===hash(fs.readFileSync(path.join(assets,rel))),'asset '+rel);
+  const apk=path.join(dir,'BipNota-v50.10-SC-debug.apk');exige(fs.existsSync(apk),'APK60 ausente');
+  exige(!fs.existsSync(path.join(dir,'BipNota-v50.9-SC-debug.apk')),'APK anterior');
+  let badging='';
+  if(fs.existsSync(apk)){const BT=path.join(process.env.HOME,'workspace/toolchains/android-sdk/build-tools/34.0.0');
+   try{badging=execFileSync(path.join(BT,'aapt2'),['dump','badging',apk],{encoding:'utf8'})}catch(e){badging=String(e.stdout||'')}
+   let sig='';try{sig=execFileSync(path.join(BT,'apksigner'),['verify','--verbose',apk],{encoding:'utf8',env:{...process.env,JAVA_HOME:path.join(process.env.HOME,'workspace/toolchains/jdk17'),PATH:path.join(process.env.HOME,'workspace/toolchains/jdk17/bin')+':'+process.env.PATH}})}catch(e){sig=String(e.stdout||e.message)}
+   exige(/versionCode='60'/.test(badging)&&/versionName='v50\.10-SC'/.test(badging)&&/name='com\.bipnota\.atlas'/.test(badging),'aapt badging: '+badging.split('\n')[0]);
+   exige(/Verifies/.test(sig)&&/v2 scheme.*true/.test(sig)&&/v3 scheme.*true/.test(sig),'apksigner v2/v3');
+   const buf=fs.readFileSync(apk),ent={};for(let i=0;i+30<=buf.length;){if(buf.readUInt32LE(i)!==0x04034b50)break;const met=buf.readUInt16LE(i+8),tc=buf.readUInt32LE(i+18),tn=buf.readUInt16LE(i+26),te=buf.readUInt16LE(i+28);const nome=buf.slice(i+30,i+30+tn).toString();const ini=i+30+tn+te,d=buf.slice(ini,ini+tc);try{ent[nome]=met===8?zlib.inflateRawSync(d):d}catch(e){}i=ini+tc}
+   for(const rel of arq){const e=ent['assets/bipnota/'+rel];exige(!!e&&hash(e)===hash(fs.readFileSync(path.join(pwaD,rel))),'APK asset '+rel)}}
+  const man=lerD('MANIFEST_SHA256.txt')||'';exige(man.includes('BipNota-v50.10-SC-debug.apk')&&!/BipNota-v50\.9/.test(man),'manifesto');
+  for(const ln of man.split('\n')){const m=ln.match(/^([0-9a-f]{64})  \.\/(.+)$/);if(!m)continue;
+   const f=path.join(dir,m[2]);if(!fs.existsSync(f)){erros.push('manifesto ausente '+m[2]);continue}
+   if(hash(fs.readFileSync(f))!==m[1])erros.push('manifesto hash '+m[2]);}
+  return {erros,badging:badging.split('\n')[0]};
+ }
+ const vOrig=validarArtefato(raiz);
+ t('T30','PASS_AUTOMATIZADO','T30 v50.10/60 APK aapt/apksigner assets manifesto anti-anterior',vOrig.erros.length===0,vOrig.erros.length?vOrig.erros.slice(0,6).join('; '):vOrig.badging);
+ // T30-NEG: copias isoladas mutadas -> MESMO validador deve FAIL
+ const os=require('os');
+ const mutacoes=[
+  ['versionCode59',d=>{const f=path.join(d,'android/projeto/app/build.gradle');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('versionCode 60','versionCode 59'))}],
+  ['assetAlterado',d=>{const f=path.join(d,'android/projeto/app/src/main/assets/bipnota/app.js');const b=Buffer.from(fs.readFileSync(f));b[200]=b[200]^1;fs.writeFileSync(f,b)}],
+  ['readmeApkAnterior',d=>{const f=path.join(d,'README.md');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('BipNota-v50.10-SC-debug.apk','BipNota-v50.9-SC-debug.apk'))}],
+  ['fallbackDesprotegido',d=>{for(const rel of ['pwa/app/sw.js','android/projeto/app/src/main/assets/bipnota/sw.js']){const f=path.join(d,rel);fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace("CACHES_DOCUMENTOS_USUARIO = ['bipnota-share-fallback']","CACHES_DOCUMENTOS_USUARIO = []"))}}],
+  ['semPersistirVerificada',d=>{for(const rel of ['pwa/app/app.js','android/projeto/app/src/main/assets/bipnota/app.js']){const f=path.join(d,rel);fs.writeFileSync(f,fs.readFileSync(f,'utf8').split('if(!persistirCompraVerificada(compra))').join('if(false)'))}}],
+ ];
  const neg=[];
- // 1 versionCode errado em copia real do gradle
- let g=fs.readFileSync(path.join(raiz,'android/projeto/app/build.gradle'),'utf8').replace('versionCode 60','versionCode 59');
- fs.writeFileSync(path.join(tmp,'build.gradle'),g);
- neg.push(['versionCode errado copia gradle',!/versionCode 60/.test(fs.readFileSync(path.join(tmp,'build.gradle'),'utf8'))]);
- // 2 asset realmente alterado em copia
- const assetOrig=fs.readFileSync(path.join(pwa,'app.js'));const assetMut=Buffer.from(assetOrig);assetMut[100]=assetMut[100]^1;
- fs.writeFileSync(path.join(tmp,'app.js'),assetMut);
- neg.push(['asset alterado copia',hash(fs.readFileSync(path.join(tmp,'app.js')))!==hash(assetOrig)]);
- // 3 README copia apontando APK anterior ativo
- let rm=fs.readFileSync(path.join(raiz,'README.md'),'utf8').replace('BipNota-v50.10-SC-debug.apk','BipNota-v50.9-SC-debug.apk');
- fs.writeFileSync(path.join(tmp,'README.md'),rm);
- neg.push(['README APK anterior',/BipNota-v50\.9/.test(fs.readFileSync(path.join(tmp,'README.md'),'utf8').split('\n')[1])]);
- // 4 SW copia sem protecao fallback
- let swm=sw.replace("CACHES_DOCUMENTOS_USUARIO = ['bipnota-share-fallback']","CACHES_DOCUMENTOS_USUARIO = []");
- fs.writeFileSync(path.join(tmp,'sw.js'),swm);
- neg.push(['fallback desprotegido copia',!fs.readFileSync(path.join(tmp,'sw.js'),'utf8').includes("['bipnota-share-fallback']")]);
- // 5 app copia sem persistir antes de concluir
- let appm=app.split('persistirCompraVerificada(compra)').join('true');
- fs.writeFileSync(path.join(tmp,'app-mut.js'),appm);
- neg.push(['sem persistir-verificada copia',!fs.readFileSync(path.join(tmp,'app-mut.js'),'utf8').includes('if(!persistirCompraVerificada(compra))')]);
- fs.rmSync(tmp,{recursive:true,force:true});
- t('T30-NEG','PASS_AUTOMATIZADO','Negativos reais copias isoladas FAIL como esperado (5)',neg.every(x=>x[1]),neg.map(x=>x[0]+'='+(x[1]?'FAIL-detectado':'NAO')).join('; '));
+ for(const [nome,mutar] of mutacoes){
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bipnota-t30neg-'));
+  fs.cpSync(raiz,tmp,{recursive:true,filter:src=>!src.includes(path.sep+'build'+path.sep)&&!src.endsWith(path.sep+'build')});
+  mutar(tmp);
+  const v=validarArtefato(tmp);
+  neg.push([nome,v.erros.length>0,v.erros.slice(0,2).join('; ')]);
+  fs.rmSync(tmp,{recursive:true,force:true});
+ }
+ t('T30-NEG','PASS_AUTOMATIZADO','T30-NEG reexecuta validador em copias mutadas isoladas (5 FAIL esperados)',neg.every(x=>x[1]),neg.map(x=>x[0]+'='+(x[1]?'FAIL-detectado':'NAO')+'['+x[2].slice(0,60)+']').join('; '));
  console.log(R.map(x=>x.id+' ['+x.categoria+'] '+x.status+' '+x.nome+' — '+x.ev).join('\n'));
  const res={pass:R.filter(x=>x.status==='PASS').length,fail:R.filter(x=>x.status==='FAIL').length,blocked:R.filter(x=>x.status==='BLOCKED').length};
  console.log('TOTAL',JSON.stringify(res));

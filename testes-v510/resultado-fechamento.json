@@ -1,0 +1,78 @@
+{
+  "versao": "v50.10-SC",
+  "versionCode": 60,
+  "categoria": "PASS_AUTOMATIZADO Chromium UI+falhas",
+  "resumo": {
+    "pass": 11,
+    "fail": 0
+  },
+  "consoleErros": [],
+  "testes": [
+    {
+      "id": "UI1",
+      "nome": "UI abrir inicio v50.10 sem semear localStorage",
+      "status": "PASS",
+      "ev": "comprasIniciais=1 (recuperacao do app)"
+    },
+    {
+      "id": "UI2",
+      "nome": "UI colar chave SC -> pendente fora do saldo",
+      "status": "PASS",
+      "ev": "{\"p\":true,\"t\":0,\"totalCompras\":2}"
+    },
+    {
+      "id": "UI3",
+      "nome": "UI pendente->print PNG->OCR total 35 fonte=ocr",
+      "status": "PASS",
+      "ev": "{\"t\":35,\"f\":\"ocr\",\"itens\":[24.9,8.49,5.49,-3.88]}"
+    },
+    {
+      "id": "UI4",
+      "nome": "UI segunda nota print JPG->OCR 35 fonte=ocr",
+      "status": "PASS",
+      "ev": "0/pendente,35/ocr,35/ocr"
+    },
+    {
+      "id": "UI5",
+      "nome": "UI historico mostra OCR + reload persiste 2 notas OCR",
+      "status": "PASS",
+      "ev": "Cupom fotografado — recuperar | 25/12/2026 · Titular · Outros · Outro | ⚠️ Cupom fotografado antes da correção e a foto não "
+    },
+    {
+      "id": "UI6",
+      "nome": "UI CSV download fonte OCR + backup JSON 2 compras 35,00",
+      "status": "PASS",
+      "ev": "csvOCR=true backupCompras=3"
+    },
+    {
+      "id": "J",
+      "nome": "Autodiagnostico Beta: sintetico limpo, compras reais intactas",
+      "status": "PASS",
+      "ev": "{\"resumo\":\"PENDENTE\",\"notas\":2,\"sint\":0} intactas=true"
+    },
+    {
+      "id": "G",
+      "nome": "Falha releitura: doc preservado, storage restaurado (total 0), retentativa 35 sem duplicar",
+      "status": "PASS",
+      "ev": "{\"g1\":{\"docs\":1,\"estado\":\"ERRO_RECUPERAVEL\",\"total\":0},\"g2\":{\"docs\":0,\"total\":35,\"compras\":1}}"
+    },
+    {
+      "id": "H",
+      "nome": "Falha marcacao CONCLUIDO: nao finge, doc reprocessavel, sem duplicar compra/itens",
+      "status": "PASS",
+      "ev": "{\"h1\":{\"docs\":1,\"estado\":\"ERRO_RECUPERAVEL\",\"total\":35},\"h2\":{\"docs\":0,\"compras\":1,\"total\":35}}"
+    },
+    {
+      "id": "I",
+      "nome": "Falha exclusao IndexedDB: CONCLUIDO duravel c/ compraId, reabrir nao duplica",
+      "status": "PASS",
+      "ev": "{\"i1\":{\"estado\":\"CONCLUIDO\",\"compraId\":\"navI\"},\"i2\":{\"estado\":\"CONCLUIDO\",\"compraId\":\"navI\"},\"compras\":1,\"total\":35}"
+    },
+    {
+      "id": "UI7",
+      "nome": "Console sem erros (jornada UI + falhas)",
+      "status": "PASS",
+      "ev": "0 erros"
+    }
+  ]
+}

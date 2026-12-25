@@ -115,6 +115,11 @@ function persistirCompraVerificada(compra){
 function restaurarCompraSnapshot(snapshot){
   if(!snapshot) return; const i=(estado.compras||[]).findIndex(c=>c.id===snapshot.id);
   if(i>=0) estado.compras[i]=snapshot; }
+/* Fechamento v50.10: se salvar gravou mas a RELEITURA falhou/divergiu,
+   restaurar so em memoria nao basta (o armazenamento ja foi
+   sobrescrito): restaura o snapshot E grava de volta, best-effort. */
+function restaurarSnapshotPersistido(snapshot){
+  restaurarCompraSnapshot(snapshot); try{ salvar(); }catch(e){} }
 function aviso(texto) {
   const el = $('#aviso'); el.textContent = texto; el.classList.remove('oculto');
   clearTimeout(aviso._t); aviso._t = setTimeout(() => el.classList.add('oculto'), 3200);
@@ -1981,7 +1986,7 @@ function compraDaCaptura(item){
 function novoRegistroRecuperado(){
   return {id:novoId('c'),usuario:(pessoas()[0]||'Titular'),
     loja:'Cupom fotografado — recuperar',data:hojeISO(),total:0,pagamento:'Outro',
-    categoria:'Outros',itens:[],origem:'recuperado-v25',pendente:true,documentoGerencial:false,
+    categoria:'Outros',itens:[],origem:'recuperado-v25',pendente:true,fonteDados:'pendente',documentoGerencial:false,
     partes:1,chaveNfce:'',consultaSefaz:'',statusCaptura:'recuperado',foto:''};
 }
 function dataValidaISO(d){ if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const [a,m,dia]=d.split('-').map(Number); const dt=new Date(Date.UTC(a,m-1,dia)); return dt.getUTCFullYear()===a&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===dia; }
@@ -2023,7 +2028,7 @@ function migrarCapturasAntigas(){
     if(item.compraId&&compraDaCaptura(item)) continue;
     const compra={id:novoId('c'),usuario:(pessoas()[0]||'Titular'),
       loja:'Cupom fotografado — processando',data:dataValidaISO(item.data)?item.data:hojeISO(),total:0,
-      pagamento:'Outro',categoria:'Outros',itens:[],origem:'foto',pendente:true,documentoGerencial:false,
+      pagamento:'Outro',categoria:'Outros',itens:[],origem:'foto',pendente:true,fonteDados:'pendente',documentoGerencial:false,
       partes:1,chaveNfce:'',consultaSefaz:'',statusCaptura:item.foto?'processando':'erro-foto',foto:item.foto||''};
     estado.compras.push(compra); item.compraId=compra.id; mudou=true;
   }
@@ -4134,7 +4139,7 @@ async function shareExcluir(rec){
 async function lerCompartilhado(){
   // NAO exclui: marca EM_PROCESSAMENTO e devolve o mais antigo pendente.
   try{ const lista=await shareListar();
-    const rec=lista.find(r=>r.estado==='RECEBIDO'||r.estado==='ERRO_RECUPERAVEL'||!r.estado);
+    const rec=lista.find(r=>r.estado==='RECEBIDO'||r.estado==='ERRO_RECUPERAVEL'||r.estado==='EM_PROCESSAMENTO'||!r.estado); // EM_PROCESSAMENTO = interrompido, reprocessavel
     if(!rec) return null;
     rec.estado='EM_PROCESSAMENTO'; rec.tentativas=(rec.tentativas||0)+1;
     await shareAtualizar(rec); return rec;
@@ -4184,6 +4189,7 @@ async function shareConcluir(rec,compra){
   rec.estado='CONCLUIDO'; rec.erro='';
   if(compra){ rec.compraId=compra.id; rec.chaveConcluida=compra.chaveNfce||'';
     rec.totalConcluido=paraCentavos(compra.total); }
+  try{
   if(rec._cacheKey){
     await shareFallbackAtualizar(rec); // marcacao duravel primeiro
     try{ const cache=await caches.open('bipnota-share-fallback');
@@ -4193,7 +4199,10 @@ async function shareConcluir(rec,compra){
   await shareAtualizar(rec); // marcacao duravel primeiro
   try{ const apagou=await shareExcluir(rec);
     return {ok:true,exclusao:apagou===true,idempotente:true};
-  }catch(e){ return {ok:true,exclusao:false,idempotente:true,erroExclusao:String(e&&e.message||e)}; } }
+  }catch(e){ return {ok:true,exclusao:false,idempotente:true,erroExclusao:String(e&&e.message||e)}; }
+  }catch(e){ /* marcacao duravel FALHOU: nao finge conclusao; documento
+     fica reprocessavel e reaplicar mescla sem duplicar a compra */
+    return {ok:false,exclusao:false,idempotente:false,erroMarcacao:String(e&&e.message||e)}; } }
 async function shareFalhar(rec,erro){
   rec.estado='ERRO_RECUPERAVEL'; rec.erro=String(erro&&erro.message||erro||'sem_produtos_total');
   try{ if(rec._cacheKey) await shareFallbackAtualizar(rec); else await shareAtualizar(rec); }catch(e){}
@@ -4231,7 +4240,7 @@ async function aplicarRetornoFazenda(texto,arquivo){
       else { compra.revisaoNecessaria=true;
         compra.motivoPendente='Revisão necessária: documento recebido sem sinal fiscal claro, fora do saldo até você confirmar conscientemente o total.'; }
       compra.pendente=true; compra.confirmadoGerencial=false;
-      if(!persistirCompraVerificada(compra)){ restaurarCompraSnapshot(snap); render();
+      if(!persistirCompraVerificada(compra)){ restaurarSnapshotPersistido(snap); render();
         return {status:'erro_salvar',compra:null}; }
       render(); }
     aviso(classe.alerta?'⚠️ Documento gerencial/não fiscal: guardado pendente, fora do saldo, até você confirmar.'
@@ -4250,7 +4259,7 @@ async function aplicarRetornoFazenda(texto,arquivo){
   if(aplicou&&compra.fonteDados!=='ocr') compra.origem='qr-sefaz-validado-compartilhado';
   /* P0 v50.10: sem salvar()+releitura, NADA conclui e a compra em
      memoria volta ao estado anterior (documento original intacto). */
-  if(!persistirCompraVerificada(compra)){ restaurarCompraSnapshot(snap); render();
+  if(!persistirCompraVerificada(compra)){ restaurarSnapshotPersistido(snap); render();
     aviso('⚠️ Não consegui gravar no aparelho (memória cheia?). O documento original ficou GUARDADO e nada foi concluído: libere espaço e tente de novo.');
     return {status:'erro_salvar',compra:null}; }
   render();
@@ -4267,12 +4276,24 @@ async function processarCompartilhado(){
       mostrarReprocessarShare(); }
     return false; }
   if(rec.estado==='CONCLUIDO') return true; // idempotente: nunca reprocessa
+  /* Fechamento v50.10: compra ja gravada+relida mas marcacao de
+     conclusao falhou antes -> conclui o documento sem reaplicar
+     (sem duplicar compra nem itens). */
+  if(rec.compraId){ const ja=estado.compras.find(c=>c.id===rec.compraId);
+    if(ja&&!ja.pendente&&paraCentavos(ja.total)>0){
+      const concl=await shareConcluir(rec,ja);
+      if(concl.ok){ const b=document.querySelector('#btnReprocessarShare'); if(b) b.classList.add('oculto'); return true; }
+      await shareFalhar(rec,'compra_gravada_marcacao_conclusao_falhou:'+(concl.erroMarcacao||''));
+      return false; } }
   const texto=[rec.title,rec.text,rec.url].filter(Boolean).join('\n');
   try{
     const r=await aplicarRetornoFazenda(texto,rec.file||null);
     if(r&&(r.status==='ok'||r.status==='tratado_pendente')){
       /* compra ja salva E relida dentro de aplicarRetornoFazenda */
-      await shareConcluir(rec,r.compra);
+      const concl=await shareConcluir(rec,r.compra);
+      if(!concl.ok){ rec.compraId=r.compra.id; await shareFalhar(rec,'compra_gravada_marcacao_conclusao_falhou:'+(concl.erroMarcacao||''));
+        aviso('Compra gravada, mas nao consegui marcar o documento como concluido. Ele ficou GUARDADO e reprocessar nao duplica.');
+        return false; }
       const b=document.querySelector('#btnReprocessarShare'); if(b) b.classList.add('oculto');
       return true; }
     const motivo=r&&r.status==='erro_salvar'?'erro_ao_salvar_compra_documento_preservado'
@@ -4294,6 +4315,7 @@ if(_inputPrint) _inputPrint.addEventListener('change',async(e)=>{
   // v42: lista longa nao cabe num print: le todos e mescla os itens.
   let compra=(alvoPrintId&&estado.compras.find(c=>c.id===alvoPrintId))||null;
   alvoPrintId=''; let aplicou=false;
+  const snapPrint=compra?JSON.parse(JSON.stringify(compra)):null;
   for(const arquivo of arquivos){
     const texto=await lerTextoRapido(arquivo);
     const classePrint=texto.trim()?classificarDocumento(texto):null;
@@ -4329,7 +4351,9 @@ if(_inputPrint) _inputPrint.addEventListener('change',async(e)=>{
   }
   if(compra&&(aplicou||compra.divergenciaSoma)){
     if(aplicou&&compra.fonteDados!=='ocr') compra.origem='qr-sefaz-validado-print';
-    salvar(); render();
+    if(!persistirCompraVerificada(compra)){ if(snapPrint) restaurarSnapshotPersistido(snapPrint); render();
+      aviso('⚠️ Nao consegui gravar no aparelho (memoria cheia?). Nada foi concluido: o cupom continua pendente, libere espaco e envie o print de novo.'); return; }
+    render();
     aviso(compra.divergenciaSoma
       ? '⚠️ '+compra.motivoPendente
       : compra.itensPendentes
@@ -4441,6 +4465,6 @@ const BipNotaPuro={APP_VERSAO,paraCentavos,deCentavos,somar,agrupar,parseValor,p
   analisarDocumento,classificarDocumento,escapar,fotoSegura,dataValidaISO,
   chaveNfceValida,chaveAtlasScValida,UF_NFCE_27,ufDaChave,urlConsultaDaChave,shareFallbackListar,consultarSefaz,parseQrNfce,processarEntradaQr,extrairTextoQrDeTextoLivre,extrairTextoDePdfBytes,listarImagensPdf,imagemPdfParaRgba,extrairQrsDePdfBytes,listarStreamsConteudoPdf,rasterizarVetorPdf,extrairQrsVetoriaisPdfBytes,parseDanfeSefaz,aplicarDanfeNaCompra,aplicarOcrNaCompra,extrairValor,fonteDadosValida,rotuloFonteDados,reconciliarFonteDados,completarTotalPendente,aplicarEdicaoCompra,recuperarProcessamentosInterrompidos,gerarCsvCompras,registrarHistorico,resolverConfigBuild,urlEscritaPermitida,BUILD_CONFIG,DEBUG_ISOLADO,bloquearEscritaProducao,endpointOficial,validarLicenca,chamarLicencas,enviarAvaliacaoServidor,enviarIndicacao,
   interpretarGasto,textoConfirmacaoGastoVoz,contarFotosBackup,montarBackupExportavel,
-  validarBackup,removerSegredosBackup,resumoSaldo,qrFiscalNuncaGerencial,novoId,sharePodeExcluir,shareTransicaoValida,SHARE_ESTADOS,avaliarNotasBeta,persistirCompraVerificada,relerCompraPersistida};
+  validarBackup,removerSegredosBackup,resumoSaldo,qrFiscalNuncaGerencial,novoId,sharePodeExcluir,shareTransicaoValida,SHARE_ESTADOS,avaliarNotasBeta,persistirCompraVerificada,relerCompraPersistida,restaurarSnapshotPersistido,shareConcluir,processarCompartilhado};
 if(typeof window!=='undefined') window.BipNotaPuro=BipNotaPuro;
 if(typeof module!=='undefined'&&module.exports) module.exports=BipNotaPuro;

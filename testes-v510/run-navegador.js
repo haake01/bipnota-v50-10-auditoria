@@ -17,7 +17,7 @@ const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,status:ok?'PASS':'FAIL',ev:St
  const browser=await chromium.launch({args:['--no-sandbox'],...(proxy?{proxy:{server:proxy,bypass:'127.0.0.1,localhost'}}:{})});
  const ctx=await browser.newContext();const page=await ctx.newPage();
  const locais={'tesseract.min.js':'/tmp/bipnota-v508-tools/node_modules/tesseract.js/dist/tesseract.min.js','worker.min.js':'/tmp/bipnota-v508-tools/node_modules/tesseract.js/dist/worker.min.js','por.traineddata.gz':'/tmp/tessdata/por.traineddata.gz'};
- await page.route('**cdn.jsdelivr.net**',async(route)=>{const nome=route.request().url().split('/').pop().split('?')[0];let arq=locais[nome];
+ await ctx.route('**cdn.jsdelivr.net**',async(route)=>{const nome=route.request().url().split('/').pop().split('?')[0];let arq=locais[nome];
   if(!arq&&nome.startsWith('tesseract-core'))arq='/tmp/bipnota-v508-tools/node_modules/tesseract.js-core/'+nome;
   if(arq&&fs.existsSync(arq))return route.fulfill({path:arq});return route.abort()});
  const erros=[];page.on('console',m=>{if(m.type()==='error')erros.push(m.text().slice(0,140))});page.on('pageerror',e=>erros.push('pageerror '+String(e.message).slice(0,140)));

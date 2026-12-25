@@ -82,3 +82,9 @@ F) Consulta fiscal oficial SEF-SC: BLOCKED_EXTERNAL.
 Outros BLOCKED_EXTERNAL: PHP/auth servidor, Cakto PJ, rotacao do
 codigo proprietario. Nucleo Operacional: GO (teste) |
 MVP Controlado: GO | Comercial Completo: NO-GO.
+
+FECHAMENTO v50.10-SC | versionCode 60 | com.bipnota.atlas: jornada UI Chromium
+UI1-UI7 PASS (PNG/JPG OCR fonte=ocr, historico, reload, CSV/backup download),
+falhas G releitura/H marcacao/I exclusao IndexedDB/J autodiagnostico PASS,
+C08-C16+D/E/F 13 PASS console 0, T30-NEG validador reexecutado em copias
+mutadas 5 FAIL detectados. Comercial NO-GO (Samsung/camera/NFC-e real/Cakto).

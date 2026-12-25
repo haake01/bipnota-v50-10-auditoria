@@ -27,3 +27,20 @@ Status: PASS_AUTOMATIZADO navegador/OCR/APK | PASS_SINTETICO unitario/27UF
 | BLOCKED_EXTERNAL Samsung/camera/NFC-e real SC/SEF-SC/Cakto/auth/rotacao.
 Comercial NO-GO. Nada em producao. Proxima rodada v50.11-SC/61 somente se
 Kleber ordenar (esta ordem proibiu criar V50.11 nesta rodada).
+
+FECHAMENTO OPERACIONAL v50.10-SC | versionCode 60 | com.bipnota.atlas (24/12/2026, sem nova versao)
+Ajustes: rollback persistido se releitura falhar (restaurarSnapshotPersistido);
+shareConcluir nao finge se marcacao duravel falhar (ok:false, doc reprocessavel,
+compraId preservado p/ concluir sem reaplicar/duplicar); EM_PROCESSAMENTO
+interrompido no IndexedDB volta a ser processavel; print da Fazenda so
+totaliza apos persistir+reler; fonteDados pendente nas recuperacoes.
+Jornada UI Chromium (PWA standalone simulada, sem semear localStorage):
+UI1-UI7 PASS — abrir, colar chave SC, pendente, print PNG OCR 35,00 fonte=ocr,
+segunda nota JPG OCR 35,00, historico, reload, CSV/backup por download real.
+Falhas: G releitura PASS, H marcacao conclusao PASS, I exclusao IndexedDB PASS,
+J autodiagnostico sintetico limpo e compras reais intactas PASS.
+Navegador C08-C16+D/D2/E/F: 13 PASS console 0. A08 comportamental G/H/I.
+T30-NEG reexecuta o mesmo validador em 5 copias mutadas isoladas: 5 FAIL detectados.
+Classificacao: PWA/Chromium PASS_AUTOMATIZADO | Android compilado/assinado
+PASS_AUTOMATIZADO, fisico BLOCKED_EXTERNAL | Fiscal real/SEFAZ BLOCKED_EXTERNAL
+(fluxo assistido) | Comercial NO-GO.

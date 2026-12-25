@@ -16,3 +16,9 @@ NFC-e real SC/Cakto PJ/auth/rotacao. Base v50.9-SC/59 HISTORICO preservada.
 --- abaixo: HISTORICO ---
 
 Mudancas: ver RELATORIO-V50-10-SC.txt
+
+FECHAMENTO v50.10-SC | versionCode 60 | com.bipnota.atlas: jornada UI Chromium
+UI1-UI7 PASS (PNG/JPG OCR fonte=ocr, historico, reload, CSV/backup download),
+falhas G releitura/H marcacao/I exclusao IndexedDB/J autodiagnostico PASS,
+C08-C16+D/E/F 13 PASS console 0, T30-NEG validador reexecutado em copias
+mutadas 5 FAIL detectados. Comercial NO-GO (Samsung/camera/NFC-e real/Cakto).
