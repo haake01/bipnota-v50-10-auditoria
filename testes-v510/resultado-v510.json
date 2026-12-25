@@ -83,7 +83,7 @@
       "categoria": "PASS_AUTOMATIZADO",
       "nome": "JSON navegador individual C08-C15+D/E/F incluido",
       "status": "PASS",
-      "ev": "C08,C09,C10,C11,C12,C13,C14,D,D2,F,E,C16,C15"
+      "ev": "L01,L02,L03,L04,C08,C09,C10,C11,C12,C13,C14,D,D2,F,E,C16,C15"
     },
     {
       "id": "T30",

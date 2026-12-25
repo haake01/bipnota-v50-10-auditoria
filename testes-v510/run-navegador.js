@@ -1,4 +1,11 @@
 'use strict';
+/* v50.10 fechamento final — DUAS secoes separadas, sem misturar:
+   1) LIMPA_SEM_SEED (L01-L04): contexto/perfil NOVO e vazio; nenhuma
+      escrita de teste em localStorage antes de criar a compra; compra
+      nasce pela UI (colar chave -> pendente -> print PNG -> OCR).
+   2) SEED_FALHA (C08-C16,D,D2,E,F): cenarios de falha/compartilhamento
+      que SEMEIAM localStorage/Cache (nav1, nav2, semear(), beta) de
+      proposito. NAO sao jornada limpa e nao devem ser citados como tal. */
 const fs=require('fs'),path=require('path'),http=require('http');
 const raiz=path.join(__dirname,'..'),pwa=path.join(raiz,'pwa/app');
 let chromium;try{chromium=require(process.env.BIPNOTA_PLAYWRIGHT_PATH||'/tmp/bipnota-v508-tools/node_modules/playwright-core').chromium}catch(e){console.log('BLOCKED_EXTERNAL playwright '+e.message);process.exit(3)}
@@ -10,7 +17,7 @@ const server=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.
  if(p.endsWith('/'))p+='index.html';const f=path.join(pwa,p);
  if(!f.startsWith(pwa)||!fs.existsSync(f)){res.writeHead(404);return res.end('404')}
  res.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream','Service-Worker-Allowed':'/'});fs.createReadStream(f).pipe(res)});
-const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,status:ok?'PASS':'FAIL',ev:String(ev||'')});
+const R=[];let secaoAtual='LIMPA_SEM_SEED';const t=(id,n,ok,ev)=>R.push({id,secao:secaoAtual,nome:n,status:ok?'PASS':'FAIL',ev:String(ev||'')});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
  const proxy=process.env.https_proxy||process.env.HTTPS_PROXY;
@@ -21,6 +28,50 @@ const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,status:ok?'PASS':'FAIL',ev:St
   if(!arq&&nome.startsWith('tesseract-core'))arq='/tmp/bipnota-v508-tools/node_modules/tesseract.js-core/'+nome;
   if(arq&&fs.existsSync(arq))return route.fulfill({path:arq});return route.abort()});
  const erros=[];page.on('console',m=>{if(m.type()==='error')erros.push(m.text().slice(0,140))});page.on('pageerror',e=>erros.push('pageerror '+String(e.message).slice(0,140)));
+
+ /* ===== SECAO 1: JORNADA LIMPA (perfil vazio, SEM seed) ===== */
+ function chaveUFNav(cod,seq){let b=cod+'2612'+'12345678000195'+'65'+'001'+String(seq).padStart(9,'0')+'1'+'12345678';let s=0,p=2;for(let i=42;i>=0;i--){s+=+b[i]*p;p=p===9?2:p+1}let dv=11-(s%11);if(dv>=10)dv=0;return b+dv}
+ const ctxLimpo=await browser.newContext({acceptDownloads:true});
+ const pageLimpa=await ctxLimpo.newPage();
+ await pageLimpa.addInitScript(()=>{const orig=window.matchMedia.bind(window);
+   window.matchMedia=q=>/display-mode:\s*standalone/.test(q)?{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:orig(q);});
+ await ctxLimpo.route('**cdn.jsdelivr.net**',async(route)=>{const nome=route.request().url().split('/').pop().split('?')[0];let arq=locais[nome];
+  if(!arq&&nome.startsWith('tesseract-core'))arq='/tmp/bipnota-v508-tools/node_modules/tesseract.js-core/'+nome;
+  if(arq&&fs.existsSync(arq))return route.fulfill({path:arq});return route.abort()});
+ await pageLimpa.route('**licencas.php**',route=>route.fulfill({contentType:'application/json',
+   body:JSON.stringify({ok:true,licenca_id:'LIC-TESTE',titular_id:'T1',segredo:'x',tipo:'comum',expira_em:'2027-01-24'})}));
+ pageLimpa.on('console',m=>{if(m.type()==='error')erros.push('limpa:'+m.text().slice(0,120))});
+ pageLimpa.on('pageerror',e=>erros.push('limpa pageerror '+String(e.message).slice(0,120)));
+ pageLimpa.on('dialog',d=>d.accept());
+ const estadoLimpo=()=>pageLimpa.evaluate(()=>JSON.parse(localStorage.getItem('bipnota-mvp-v1')||'{"compras":[]}'));
+ await pageLimpa.goto(base,{waitUntil:'load'});await pageLimpa.waitForTimeout(1800);
+ const txtLimpo=await pageLimpa.evaluate(()=>document.body.innerText);
+ let eL=await estadoLimpo();
+ const semChaveFiscal=(eL.compras||[]).every(c=>!c.chaveNfce);
+ t('L01','LIMPA abrir perfil vazio sem seed (compra so nasce pela UI)',txtLimpo.includes('v50.10-SC')&&semChaveFiscal,'comprasDoApp='+(eL.compras||[]).length+' comChaveFiscal=0 seed=nenhum');
+ const chaveLimpa=chaveUFNav('42',321);
+ await pageLimpa.click('.abas button[data-view="registrar"]');await pageLimpa.waitForTimeout(400);
+ await pageLimpa.fill('#inputQrManual',chaveLimpa);
+ await pageLimpa.click('#btnQrManual');await pageLimpa.waitForTimeout(800);
+ eL=await estadoLimpo();const cLimpa=eL.compras.find(c=>c.chaveNfce===chaveLimpa);
+ t('L02','LIMPA colar chave SC pela UI -> pendente fora do saldo',!!cLimpa&&cLimpa.pendente&&cLimpa.total===0,JSON.stringify(cLimpa&&{p:cLimpa.pendente,t:cLimpa.total}));
+ await pageLimpa.click('.abas button[data-view="inicio"]');await pageLimpa.waitForTimeout(500);
+ const chooserLimpoP=pageLimpa.waitForEvent('filechooser',{timeout:10000});
+ await pageLimpa.click('[data-print-sefaz]');
+ const chooserLimpo=await chooserLimpoP;
+ await chooserLimpo.setFiles(path.join(__dirname,'fixture-danfe-sintetico.png'));
+ await pageLimpa.waitForFunction(ch=>{const v=JSON.parse(localStorage.getItem('bipnota-mvp-v1'));const c=v.compras.find(x=>x.chaveNfce===ch);return c&&c.total===35&&c.fonteDados==='ocr'},chaveLimpa,{timeout:120000});
+ eL=await estadoLimpo();const cLimpa2=eL.compras.find(c=>c.chaveNfce===chaveLimpa);
+ t('L03','LIMPA pendente->print PNG->OCR 35,00 fonte=ocr',cLimpa2.total===35&&cLimpa2.fonteDados==='ocr'&&!cLimpa2.pendente,JSON.stringify({t:cLimpa2.total,f:cLimpa2.fonteDados,itens:(cLimpa2.itens||[]).map(i=>i.valor)}));
+ await pageLimpa.click('.abas button[data-view="historico"]');await pageLimpa.waitForTimeout(600);
+ const histLimpo=await pageLimpa.evaluate(()=>document.querySelector('#listaHistorico').innerText);
+ await pageLimpa.reload({waitUntil:'load'});await pageLimpa.waitForTimeout(1500);
+ eL=await estadoLimpo();const cLimpa3=eL.compras.find(c=>c.chaveNfce===chaveLimpa);
+ t('L04','LIMPA historico OCR + reload persiste',/OCR/i.test(histLimpo)&&!!cLimpa3&&cLimpa3.total===35&&cLimpa3.fonteDados==='ocr','total='+(cLimpa3&&cLimpa3.total)+' fonte='+(cLimpa3&&cLimpa3.fonteDados));
+ await ctxLimpo.close();
+
+ /* ===== SECAO 2: SEED/FALHA (semeia de proposito; NAO e jornada limpa) ===== */
+ secaoAtual='SEED_FALHA';
  await page.goto(base,{waitUntil:'load'});await page.waitForTimeout(1500);
  const versao=await page.evaluate(()=>window.BipNotaPuro.APP_VERSAO);
  const chaveLS=await page.evaluate(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);try{const v=JSON.parse(localStorage.getItem(k));if(v&&v.compras&&v.perfil)return k}catch(e){}}return null});
@@ -158,9 +209,9 @@ const R=[];const t=(id,n,ok,ev)=>R.push({id,nome:n,status:ok?'PASS':'FAIL',ev:St
      sinteticoRestante:keys.filter(k=>k.url.includes('autodiag')).length,versao:r&&r.versao};});
  t('C16','Autodiagnostico Beta 3 notas: relatorio + copiar/baixar + sintetico apagado',diag.notas===3&&diag.copiar&&diag.baixar&&diag.sinteticoRestante===0&&diag.versao==='v50.10-SC'&&diag.resumo!=='FAIL',JSON.stringify(diag));
  t('C15','Console sem erros',erros.length===0,erros.length?erros.join(' | '):'0 erros');
- console.log(R.map(x=>x.id+' [C] '+x.status+' '+x.nome+' — '+x.ev).join('\n'));
+ console.log(R.map(x=>x.id+' ['+x.secao+'] '+x.status+' '+x.nome+' — '+x.ev).join('\n'));
  const res={pass:R.filter(x=>x.status==='PASS').length,fail:R.filter(x=>x.status==='FAIL').length};
  console.log('TOTAL',JSON.stringify(res),'console='+erros.length);
- fs.writeFileSync(path.join(__dirname,'resultado-navegador.json'),JSON.stringify({versao:'v50.10-SC',categoria:'PASS_AUTOMATIZADO navegador Chromium',resumo:res,consoleErros:erros,testes:R},null,2));
+ fs.writeFileSync(path.join(__dirname,'resultado-navegador.json'),JSON.stringify({versao:'v50.10-SC',categoria:'PASS_AUTOMATIZADO navegador Chromium',secoes:{LIMPA_SEM_SEED:R.filter(x=>x.secao==='LIMPA_SEM_SEED').map(x=>x.id),SEED_FALHA:R.filter(x=>x.secao==='SEED_FALHA').map(x=>x.id)},resumo:res,consoleErros:erros,testes:R},null,2));
  await browser.close();server.close();if(res.fail)process.exit(1);
 })().catch(e=>{console.error('ERRO',e);try{server.close()}catch(_){}process.exit(2)});

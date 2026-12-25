@@ -1,86 +1,150 @@
 {
   "versao": "v50.10-SC",
   "categoria": "PASS_AUTOMATIZADO navegador Chromium",
+  "secoes": {
+    "LIMPA_SEM_SEED": [
+      "L01",
+      "L02",
+      "L03",
+      "L04"
+    ],
+    "SEED_FALHA": [
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "D",
+      "D2",
+      "F",
+      "E",
+      "C16",
+      "C15"
+    ]
+  },
   "resumo": {
-    "pass": 13,
+    "pass": 17,
     "fail": 0
   },
   "consoleErros": [],
   "testes": [
     {
+      "id": "L01",
+      "secao": "LIMPA_SEM_SEED",
+      "nome": "LIMPA abrir perfil vazio sem seed (compra so nasce pela UI)",
+      "status": "PASS",
+      "ev": "comprasDoApp=1 comChaveFiscal=0 seed=nenhum"
+    },
+    {
+      "id": "L02",
+      "secao": "LIMPA_SEM_SEED",
+      "nome": "LIMPA colar chave SC pela UI -> pendente fora do saldo",
+      "status": "PASS",
+      "ev": "{\"p\":true,\"t\":0}"
+    },
+    {
+      "id": "L03",
+      "secao": "LIMPA_SEM_SEED",
+      "nome": "LIMPA pendente->print PNG->OCR 35,00 fonte=ocr",
+      "status": "PASS",
+      "ev": "{\"t\":35,\"f\":\"ocr\",\"itens\":[24.9,8.49,5.49,-3.88]}"
+    },
+    {
+      "id": "L04",
+      "secao": "LIMPA_SEM_SEED",
+      "nome": "LIMPA historico OCR + reload persiste",
+      "status": "PASS",
+      "ev": "total=35 fonte=ocr"
+    },
+    {
       "id": "C08",
+      "secao": "SEED_FALHA",
       "nome": "Falha real IDB no SW -> fallback Cache API com URL/metadados/bytes",
       "status": "PASS",
-      "ev": "{\"status\":0,\"keys\":1,\"meta\":{\"id\":\"share-22b21e08-83d6-4ab4-9b34-90deceed7796\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=TESTE_URL_PRESERVAR\",\"title\":\"DANFE NFC-e\",\"text\":\"MERCADO TESTE\\r\\nARROZ (Codigo: 1) Total Vl. 24,90\\r\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\r\\nCAFE (Codigo: 3) Total Vl. 5,49\\r\\nDESCONTO 3,88\\r\\nVALOR TOTAL 35,00\",\"nome\":\"print-url.png\",\"mime\":\"image/png\",\"tamanho\":7,\"em\":1798162141494,\"origem\":\"web-share-target\",\"estado\":\"RECEBIDO\",\"tentativas\":0,\"erro\":\"\"},\"bytes\":7,\"scope\":\"http://127.0.0.1:41737/fail/\",\"controller\":\"http://127.0.0.1:41737/fail/sw.js?v=v50.10-SC\",\"regs\":[\"http://127.0.0.1:41737/|http://127.0.0.1:41737/sw.js?v=v50.10-SC\",\"http://127.0.0.1:41737/fail/|http://127.0.0.1:41737/fail/sw.js?v=v50.10-SC\"]}"
+      "ev": "{\"status\":0,\"keys\":1,\"meta\":{\"id\":\"share-1a6c79f8-15de-4170-be0e-fa68bdd5cfe4\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=TESTE_URL_PRESERVAR\",\"title\":\"DANFE NFC-e\",\"text\":\"MERCADO TESTE\\r\\nARROZ (Codigo: 1) Total Vl. 24,90\\r\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\r\\nCAFE (Codigo: 3) Total Vl. 5,49\\r\\nDESCONTO 3,88\\r\\nVALOR TOTAL 35,00\",\"nome\":\"print-url.png\",\"mime\":\"image/png\",\"tamanho\":7,\"em\":1798163266008,\"origem\":\"web-share-target\",\"estado\":\"RECEBIDO\",\"tentativas\":0,\"erro\":\"\"},\"bytes\":7,\"scope\":\"http://127.0.0.1:45371/fail/\",\"controller\":\"http://127.0.0.1:45371/fail/sw.js?v=v50.10-SC\",\"regs\":[\"http://127.0.0.1:45371/|http://127.0.0.1:45371/sw.js?v=v50.10-SC\",\"http://127.0.0.1:45371/fail/|http://127.0.0.1:45371/fail/sw.js?v=v50.10-SC\"]}"
     },
     {
       "id": "C09",
+      "secao": "SEED_FALHA",
       "nome": "Atualizacao/activate SW: fallback sobrevive, cache estatico antigo removido",
       "status": "PASS",
       "ev": "{\"nomes\":[\"bipnota-v50.10-SC\",\"bipnota-share-fallback\"],\"keys\":1,\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=TESTE_URL_PRESERVAR\"}"
     },
     {
       "id": "C10",
+      "secao": "SEED_FALHA",
       "nome": "Processar fallback URL+texto: total 35, exclui apos persistir, sem duplicar",
       "status": "PASS",
       "ev": "{\"keys\":0,\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}"
     },
     {
       "id": "C11",
+      "secao": "SEED_FALHA",
       "nome": "Multiplos documentos: sem sobrescrita, erro preserva com URL/estado",
       "status": "PASS",
-      "ev": "[{\"id\":\"share-multi-2\",\"url\":\"https://exemplo.invalid/dois\",\"title\":\"\",\"text\":\"sem produtos\",\"nome\":\"share-multi-2.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162147579,\"origem\":\"teste\",\"estado\":\"RECEBIDO\",\"tentativas\":0,\"erro\":\"\"},{\"id\":\"share-multi-1\",\"url\":\"https://exemplo.invalid/um\",\"title\":\"\",\"text\":\"sem produtos\",\"nome\":\"share-multi-1.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162146578,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"documento_sem_total_confirmado_preservado\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null}]"
+      "ev": "[{\"id\":\"share-multi-2\",\"url\":\"https://exemplo.invalid/dois\",\"title\":\"\",\"text\":\"sem produtos\",\"nome\":\"share-multi-2.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163272090,\"origem\":\"teste\",\"estado\":\"RECEBIDO\",\"tentativas\":0,\"erro\":\"\"},{\"id\":\"share-multi-1\",\"url\":\"https://exemplo.invalid/um\",\"title\":\"\",\"text\":\"sem produtos\",\"nome\":\"share-multi-1.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163271088,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"documento_sem_total_confirmado_preservado\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null}]"
     },
     {
       "id": "C12",
+      "secao": "SEED_FALHA",
       "nome": "OCR PNG navegador fonte=ocr historico/CSV (nao documento)",
       "status": "PASS",
       "ev": "ok {\"total\":35,\"fonte\":\"ocr\",\"pendente\":false,\"csvOcr\":true}"
     },
     {
       "id": "C13",
+      "secao": "SEED_FALHA",
       "nome": "Reload persiste v50.10 + historico + backup",
       "status": "PASS",
       "ev": "{\"compras\":2,\"backup\":true,\"hist\":2,\"versao\":\"v50.10-SC\"}"
     },
     {
       "id": "C14",
+      "secao": "SEED_FALHA",
       "nome": "Recuperacao so-URL e URL+texto sem perder metadados",
       "status": "PASS",
       "ev": "[{\"id\":\"share-so-url\",\"url\":\"https://exemplo.invalid/so-url\",\"text\":\"\",\"file\":false},{\"id\":\"share-url-texto\",\"url\":\"https://exemplo.invalid/com-texto\",\"text\":\"ola\",\"file\":false}]"
     },
     {
       "id": "D",
+      "secao": "SEED_FALHA",
       "nome": "Falha salvar(): documento preservado ERRO_RECUPERAVEL, compra nao concluida",
       "status": "PASS",
-      "ev": "{\"docs\":1,\"meta\":{\"id\":\"share-D\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162155536,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"erro_ao_salvar_compra_documento_preservado\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null},\"compras\":1,\"total\":0,\"pendente\":true,\"fonte\":\"pendente\"}"
+      "ev": "{\"docs\":1,\"meta\":{\"id\":\"share-D\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163279614,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"erro_ao_salvar_compra_documento_preservado\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null},\"compras\":1,\"total\":0,\"pendente\":true,\"fonte\":\"pendente\"}"
     },
     {
       "id": "D2",
+      "secao": "SEED_FALHA",
       "nome": "Retentativa apos falha: conclui 35, exclui doc, 1 compra",
       "status": "PASS",
       "ev": "{\"docs\":0,\"meta\":null,\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}"
     },
     {
       "id": "F",
+      "secao": "SEED_FALHA",
       "nome": "Reprocessar mesmo doc: idempotente, sem compra duplicada",
       "status": "PASS",
-      "ev": "{\"docs\":1,\"meta\":{\"id\":\"share-D\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162162717,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"sem_produtos_total_ou_sem_pendente_compativel\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}"
+      "ev": "{\"docs\":1,\"meta\":{\"id\":\"share-D\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163286740,\"origem\":\"teste\",\"estado\":\"ERRO_RECUPERAVEL\",\"tentativas\":1,\"erro\":\"sem_produtos_total_ou_sem_pendente_compativel\",\"compraId\":\"\",\"chaveConcluida\":\"\",\"totalConcluido\":null},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}"
     },
     {
       "id": "E",
+      "secao": "SEED_FALHA",
       "nome": "Falha exclusao Cache: CONCLUIDO duravel c/ compraId, reabrir nao duplica",
       "status": "PASS",
-      "ev": "{\"e1\":{\"docs\":1,\"meta\":{\"id\":\"share-E\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162166293,\"origem\":\"teste\",\"estado\":\"CONCLUIDO\",\"tentativas\":1,\"erro\":\"\",\"compraId\":\"navE\",\"chaveConcluida\":\"\",\"totalConcluido\":3500},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"},\"e2\":{\"docs\":1,\"meta\":{\"id\":\"share-E\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798162166293,\"origem\":\"teste\",\"estado\":\"CONCLUIDO\",\"tentativas\":1,\"erro\":\"\",\"compraId\":\"navE\",\"chaveConcluida\":\"\",\"totalConcluido\":3500},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}}"
+      "ev": "{\"e1\":{\"docs\":1,\"meta\":{\"id\":\"share-E\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163290299,\"origem\":\"teste\",\"estado\":\"CONCLUIDO\",\"tentativas\":1,\"erro\":\"\",\"compraId\":\"navE\",\"chaveConcluida\":\"\",\"totalConcluido\":3500},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"},\"e2\":{\"docs\":1,\"meta\":{\"id\":\"share-E\",\"url\":\"https://sat.sef.sc.gov.br/nfce/consulta?p=D\",\"title\":\"DANFE\",\"text\":\"MERCADO TESTE\\nARROZ (Codigo: 1) Total Vl. 24,90\\nFEIJAO (Codigo: 2) Total Vl. 8,49\\nCAFE (Codigo: 3) Total Vl. 5,49\\nDESCONTO 3,88\\nVALOR TOTAL 35,00\",\"nome\":\"print.png\",\"mime\":\"image/png\",\"tamanho\":3,\"em\":1798163290299,\"origem\":\"teste\",\"estado\":\"CONCLUIDO\",\"tentativas\":1,\"erro\":\"\",\"compraId\":\"navE\",\"chaveConcluida\":\"\",\"totalConcluido\":3500},\"compras\":1,\"total\":35,\"pendente\":false,\"fonte\":\"documento\"}}"
     },
     {
       "id": "C16",
+      "secao": "SEED_FALHA",
       "nome": "Autodiagnostico Beta 3 notas: relatorio + copiar/baixar + sintetico apagado",
       "status": "PASS",
       "ev": "{\"resumo\":\"PASS\",\"itens\":[\"PASS:3 notas com QR fotografadas\",\"PASS:Sem duplicidade entre as 3\",\"PASS:Nota SC chave/DV/URL oficial\",\"PASS:Nota SC saldo/origem\",\"PASS:Nota SP chave/DV/URL oficial\",\"PASS:Nota SP saldo/origem\",\"PASS:Nota PR chave/DV/URL oficial\",\"PASS:Nota PR saldo/origem\",\"PASS:IndexedDB sintetico gravar/ler/apagar\",\"PASS:Cache API fallback sintetico\",\"PASS:CSV das notas confere centavos\",\"PASS:Backup JSON valido e centavos\"],\"notas\":3,\"copiar\":true,\"baixar\":true,\"sinteticoRestante\":0,\"versao\":\"v50.10-SC\"}"
     },
     {
       "id": "C15",
+      "secao": "SEED_FALHA",
       "nome": "Console sem erros",
       "status": "PASS",
       "ev": "0 erros"

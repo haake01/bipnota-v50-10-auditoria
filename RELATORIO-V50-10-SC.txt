@@ -44,3 +44,32 @@ T30-NEG reexecuta o mesmo validador em 5 copias mutadas isoladas: 5 FAIL detecta
 Classificacao: PWA/Chromium PASS_AUTOMATIZADO | Android compilado/assinado
 PASS_AUTOMATIZADO, fisico BLOCKED_EXTERNAL | Fiscal real/SEFAZ BLOCKED_EXTERNAL
 (fluxo assistido) | Comercial NO-GO.
+
+FECHAMENTO FINAL v50.10-SC | versionCode 60 | com.bipnota.atlas (sem V50.11, sem alterar binario da tag)
+Reconciliacao tag vs main: tag v50.10-sc aponta para o commit 86dbf82
+(criacao da release); a branch main avancou depois (fechamento
+operacional, commit 579ba1a) e o asset da release foi substituido pelo
+ZIP do fechamento, SEM recriar tag e SEM alterar APK/ZIP nesta rodada.
+SHA-256 reais do binario publicado: ZIP
+BIPNOTA_MVP_V50_10_SC_CORRIGIDO.zip (1.916.097 bytes)
+6dac4bc7705bfb6c0ab8e3fce0c7b6899309fdc03a6b289f1c7c69f0e264f372;
+APK BipNota-v50.10-SC-debug.apk (522.644 bytes, dentro do ZIP e na fonte)
+00572acaa55b0b3a851ed933b02fdaddc8057a87ac49c4b55fd347e6d62b05bb.
+Jornada limpa SEM seed, de fato executada: run-navegador.js secao
+LIMPA_SEM_SEED L01-L04 (perfil/contexto novo e vazio, nenhuma escrita
+de teste em localStorage antes da compra; colar chave SC pela UI ->
+pendente -> print PNG -> OCR 35,00 fonte=ocr -> historico -> reload)
+PASS, console 0; e run-fechamento.js UI1-UI6+J (UI PNG+JPG, CSV/backup
+download, autodiagnostico) PASS. O que NAO e jornada limpa:
+run-navegador.js secao SEED_FALHA C08-C16+D/D2/E/F (semeia nav1/nav2/
+semear()/beta em localStorage/Cache de proposito) e run-fechamento.js
+G/H/I (semeia documento/compra) — sao testes de falha/integridade.
+Total run-navegador.js nesta rodada: 17 PASS / 0 FAIL (4 limpa + 13
+seed/falha), resultado em testes-v510/resultado-navegador.json com
+campo secao por teste. T30-NEG reexecuta o mesmo validador
+(validarArtefato) sobre 5 copias isoladas mutadas (versionCode anterior,
+asset alterado, README APK anterior, fallback desprotegido, sem
+persistir verificada): 5 FAIL detectados, original intocado.
+Status: PWA/Chromium PASS | Android compilado/assinado PASS, fisico
+BLOCKED_EXTERNAL | Fiscal real/SEFAZ BLOCKED_EXTERNAL (assistido) |
+Comercial NO-GO. Samsung/camera/NFC-e real/Cakto: NAO COMPROVADO.

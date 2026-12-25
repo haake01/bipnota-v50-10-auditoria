@@ -90,3 +90,5 @@ UI1-UI7 PASS (PNG/JPG OCR fonte=ocr, historico, reload, CSV/backup download),
 falhas G releitura/H marcacao/I exclusao IndexedDB/J autodiagnostico PASS,
 C08-C16+D/E/F 13 PASS console 0, T30-NEG validador reexecutado em copias
 mutadas 5 FAIL detectados. Comercial NO-GO (Samsung/camera/NFC-e real/Cakto).
+
+FECHAMENTO FINAL v50.10-SC | versionCode 60 | com.bipnota.atlas (sem V50.11, sem alterar binario da tag): tag v50.10-sc = commit 86dbf82; main avancou ao fechamento (579ba1a) e o asset da release e o ZIP do fechamento, sem recriar tag. SHA-256 ZIP BIPNOTA_MVP_V50_10_SC_CORRIGIDO.zip 6dac4bc7705bfb6c0ab8e3fce0c7b6899309fdc03a6b289f1c7c69f0e264f372; SHA-256 APK BipNota-v50.10-SC-debug.apk 00572acaa55b0b3a851ed933b02fdaddc8057a87ac49c4b55fd347e6d62b05bb. Jornada limpa sem seed: run-navegador.js L01-L04 PASS + run-fechamento.js UI1-UI6/J PASS; C08-C16/D/E/F e G/H/I sao seed/falha, nao jornada limpa. T30-NEG validador reexecutado em 5 copias mutadas: 5 FAIL detectados. Comercial NO-GO.
