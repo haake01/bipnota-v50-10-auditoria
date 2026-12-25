@@ -1,0 +1,29 @@
+V50.10-SC (24/12/2026) — v50.10-SC | versionCode 60 | com.bipnota.atlas
+APK: BipNota-v50.10-SC-debug.apk | ZIP: BIPNOTA_MVP_V50_10_SC_CORRIGIDO.zip | tag: v50.10-sc
+Correcoes P0: shareConcluir SO apos salvar()===true + releitura da compra
+(id/chave/total centavos/origem); falha de salvar preserva documento em
+ERRO_RECUPERAVEL sem concluir; falha de exclusao Cache/IDB mantem marcacao
+duravel CONCLUIDO+compraId (idempotencia, sem duplicar, sem fingir exclusao).
+Decisao armazenamento: compras no localStorage (salvar sincrono + releitura
+imediata) com documento original no IndexedDB/Cache ate verificacao; migrar
+compras p/ IndexedDB transacional exige migracao testada em aparelho real.
+Autodiagnostico Beta (3 notas): botao visivel, PASS/FAIL/PENDENTE, Copiar
+Relatorio + baixar JSON, sintetico isolado apagado ao final.
+27 UFs tabela assistida (SC 42 homologada; demais nao validadas aparelho).
+Testes: testes-v510/run-v510.js + run-navegador.js (C08-C16,D,E,F).
+Fluxo SEFAZ ASSISTIDO print/OCR/manual. Comercial NO-GO sem Samsung/camera/
+NFC-e real SC/Cakto PJ/auth/rotacao. Base v50.9-SC/59 HISTORICO preservada.
+--- abaixo: HISTORICO ---
+
+RELATORIO V50.10-SC
+Arquivos: pwa/app/app.js (persistirCompraVerificada/relerCompraPersistida,
+shareConcluir duravel, aplicarRetornoFazenda snapshot, autodiagnostico),
+pwa/app/index.html (botao Executar Autodiagnostico Beta (3 notas)),
+pwa/app/sw.js (cache v50.10 + antigo v50.9 [HISTORICO] apagavel, fallback nunca),
+assets Android identicos, gradle/build-manual/docs/T30 sincronizados 60.
+Evidencia navegador Chromium: C08-C16 + D/D2/E/F PASS, console 0
+(testes-v510/resultado-navegador.json com resultados individuais).
+Status: PASS_AUTOMATIZADO navegador/OCR/APK | PASS_SINTETICO unitario/27UF
+| BLOCKED_EXTERNAL Samsung/camera/NFC-e real SC/SEF-SC/Cakto/auth/rotacao.
+Comercial NO-GO. Nada em producao. Proxima rodada v50.11-SC/61 somente se
+Kleber ordenar (esta ordem proibiu criar V50.11 nesta rodada).
